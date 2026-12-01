@@ -32,11 +32,42 @@ const els = {
   rankingRefresh: document.getElementById('ranking-refresh'),
 };
 
-// ---------- Base de datos (Turso, API HTTP de libSQL) ----------
-const DB = (() => {
-  const cfg = window.TURSO_CONFIG || {};
-  const url = (cfg.url || '').replace(/^libsql:\/\//, 'https://').replace(/\/+$/, '');
-  const token = cfg.authToken || '';
+// ---------- Puntajes ----------
+// En Netlify (producción) el navegador solo llama a /api/puntajes (netlify/functions/puntajes.mjs).
+// El token está en las variables de entorno TURSO_AUTH_TOKEN / TURSO_DATABASE_URL del servidor
+// y nunca llega al navegador.
+// En local (archivo abierto o localhost) se usa script/config.js para conectarse directo a Turso.
+// Ese archivo está en .gitignore, así que nunca llega a GitHub ni a Netlify.
+const API_URL = '/api/puntajes';
+const RANKING_LIMIT = 10;
+const IS_LOCAL =
+  location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
+// Carga script/config.js solo en local (en Netlify ni siquiera se pide).
+function loadLocalConfig() {
+  if (!IS_LOCAL) return Promise.resolve();
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'script/config.js';
+    script.onload = resolve;
+    script.onerror = resolve; // Sin config.js local se usa el servidor.
+    document.head.appendChild(script);
+  });
+}
+
+const Scores = (() => {
+  let direct = null; // { url, token } solo en modo local.
+
+  function init() {
+    const cfg = window.TURSO_CONFIG;
+    if (IS_LOCAL && cfg?.url && cfg?.authToken) {
+      direct = {
+        url: cfg.url.trim().replace(/^libsql:\/\//, 'https://').replace(/\/+$/, ''),
+        token: cfg.authToken.trim(),
+      };
+    }
+    delete window.TURSO_CONFIG; // No dejarlo accesible como variable global.
+  }
 
   const toValue = (v) => {
     if (v === null || v === undefined) return { type: 'null' };
@@ -51,10 +82,11 @@ const DB = (() => {
     return cell.value;
   };
 
+  // Conexión directa a Turso (solo local).
   async function execute(sql, args = []) {
-    const res = await fetch(`${url}/v2/pipeline`, {
+    const res = await fetch(`${direct.url}/v2/pipeline`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${direct.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         requests: [{ type: 'execute', stmt: { sql, args: args.map(toValue) } }, { type: 'close' }],
       }),
@@ -72,7 +104,64 @@ const DB = (() => {
     };
   }
 
-  return { enabled: Boolean(url && token), execute };
+  // Llamada a la API del servidor (Netlify Function).
+  async function api(method, { query, body } = {}) {
+    const url = query ? `${API_URL}?${new URLSearchParams(query)}` : API_URL;
+    const res = await fetch(url, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      // Respuesta sin JSON (por ejemplo, no hay servidor con la función).
+    }
+    if (!res.ok || !data) throw new Error(data?.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  // Devuelve [{ id, nombre, movimientos, ms, fecha }], de mejor a peor.
+  async function ranking(discos) {
+    if (!direct) return (await api('GET', { query: { discos } })).ranking;
+
+    const { rows } = await execute(
+      `SELECT id, nombre_usuario, movimientos, minutos, fecha_registro FROM puntajes
+       WHERE discos = ?
+       ORDER BY movimientos ASC, minutos ASC, id ASC
+       LIMIT ?`,
+      [discos, RANKING_LIMIT],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      nombre: r.nombre_usuario,
+      movimientos: r.movimientos,
+      ms: Math.round(Number(r.minutos) * 60000),
+      fecha: r.fecha_registro,
+    }));
+  }
+
+  // Guarda un puntaje y devuelve { id, posicion }.
+  async function save({ nombre, discos, movimientos, ms }) {
+    if (!direct) return api('POST', { body: { nombre, discos, movimientos, ms } });
+
+    const minutos = ms / 60000;
+    const { lastInsertRowid } = await execute(
+      'INSERT INTO puntajes (nombre_usuario, discos, minutos, movimientos) VALUES (?, ?, ?, ?)',
+      [nombre, discos, minutos, movimientos],
+    );
+    // Posición = puntajes mejores (menos movimientos, o mismos movimientos y menos tiempo) + 1.
+    const { rows } = await execute(
+      `SELECT COUNT(*) AS mejores FROM puntajes
+       WHERE discos = ? AND (movimientos < ? OR (movimientos = ? AND minutos < ?))`,
+      [discos, movimientos, movimientos, minutos],
+    );
+    return { id: lastInsertRowid, posicion: rows[0].mejores + 1 };
+  }
+
+  return { init, ranking, save };
 })();
 
 // Cada torre es un arreglo de tamaños de abajo hacia arriba (n = la más grande).
@@ -428,8 +517,7 @@ function showModal() {
   els.playAgain.focus();
 }
 
-// ---------- Puntajes ----------
-const RANKING_LIMIT = 10;
+// ---------- Ranking en pantalla ----------
 let lastResult = null;
 let rankingShownFor = null;
 let rankingRequest = 0;
@@ -447,11 +535,6 @@ function setRankingStatus(text, isError = false) {
 
 function prepareSave(name) {
   els.saveForm.hidden = true;
-
-  if (!DB.enabled) {
-    setSaveStatus('El ranking no está configurado, así que el puntaje no se guardó.');
-    return;
-  }
 
   if (name) {
     saveScore(name);
@@ -471,26 +554,18 @@ async function saveScore(name) {
   els.saveForm.hidden = true;
   setSaveStatus('Guardando puntaje…');
 
-  const minutos = result.ms / 60000;
-
   try {
-    const { lastInsertRowid } = await DB.execute(
-      'INSERT INTO puntajes (nombre_usuario, discos, minutos, movimientos) VALUES (?, ?, ?, ?)',
-      [name, result.discos, minutos, result.movimientos],
-    );
+    const { id, posicion } = await Scores.save({
+      nombre: name,
+      discos: result.discos,
+      movimientos: result.movimientos,
+      ms: result.ms,
+    });
     result.saved = true;
-    highlightId = lastInsertRowid;
-
-    // Posición = cuántos puntajes son mejores (menos movimientos, o mismos movimientos y menos tiempo) + 1.
-    const { rows } = await DB.execute(
-      `SELECT COUNT(*) AS mejores FROM puntajes
-       WHERE discos = ? AND (movimientos < ? OR (movimientos = ? AND minutos < ?))`,
-      [result.discos, result.movimientos, result.movimientos, minutos],
-    );
-    const position = rows[0].mejores + 1;
+    highlightId = id;
 
     if (lastResult === result) {
-      setSaveStatus(`✓ Puntaje guardado. Quedaste en la posición #${position} del ranking de ${result.discos} fichas.`, 'ok');
+      setSaveStatus(`✓ Puntaje guardado. Quedaste en la posición #${posicion} del ranking de ${result.discos} fichas.`, 'ok');
     }
   } catch (err) {
     console.error(err);
@@ -510,23 +585,11 @@ async function loadRanking() {
   rankingShownFor = discos;
   els.rankingDisks.textContent = discos;
 
-  if (!DB.enabled) {
-    els.rankingBody.replaceChildren();
-    setRankingStatus('El ranking no está configurado (falta script/config.js).', true);
-    return;
-  }
-
   const request = ++rankingRequest;
   setRankingStatus('Cargando ranking…');
 
   try {
-    const { rows } = await DB.execute(
-      `SELECT id, nombre_usuario, movimientos, minutos, fecha_registro FROM puntajes
-       WHERE discos = ?
-       ORDER BY movimientos ASC, minutos ASC, id ASC
-       LIMIT ?`,
-      [discos, RANKING_LIMIT],
-    );
+    const rows = await Scores.ranking(discos);
     if (request !== rankingRequest) return; // Llegó una respuesta vieja (cambió la cantidad de fichas).
 
     renderRanking(rows, discos);
@@ -557,10 +620,10 @@ function renderRanking(rows, discos) {
 
       const cells = [
         medals[i] || String(i + 1),
-        row.nombre_usuario,
+        row.nombre,
         String(row.movimientos),
-        formatTimeMs(Number(row.minutos) * 60000),
-        formatDate(row.fecha_registro),
+        formatTimeMs(row.ms),
+        formatDate(row.fecha),
       ];
       cells.forEach((text, c) => {
         const td = document.createElement('td');
@@ -661,4 +724,7 @@ window.addEventListener('resize', () => {
 });
 
 loadPlayerName();
-resetGame();
+loadLocalConfig().then(() => {
+  Scores.init();
+  resetGame();
+});
