@@ -1,2 +1,3 @@
-# Credenciales de Turso (no subir)
-script/config.js
+# Credenciales de Turso para desarrollo local (no subir)
+.env
+.netlify/

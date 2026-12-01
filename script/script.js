@@ -33,78 +33,13 @@ const els = {
 };
 
 // ---------- Puntajes ----------
-// En Netlify (producción) el navegador solo llama a /api/puntajes (netlify/functions/puntajes.mjs).
-// El token está en las variables de entorno TURSO_AUTH_TOKEN / TURSO_DATABASE_URL del servidor
-// y nunca llega al navegador.
-// En local (archivo abierto o localhost) se usa script/config.js para conectarse directo a Turso.
-// Ese archivo está en .gitignore, así que nunca llega a GitHub ni a Netlify.
+// El navegador solo llama a /api/puntajes (netlify/functions/puntajes.mjs).
+// La URL y el token de Turso están en las variables de entorno TURSO_DATABASE_URL y
+// TURSO_AUTH_TOKEN de Netlify y nunca llegan al navegador.
+// En local se usa `netlify dev`, que también sirve la función (con las variables de Netlify o de .env).
 const API_URL = '/api/puntajes';
-const RANKING_LIMIT = 10;
-const IS_LOCAL =
-  location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-
-// Carga script/config.js solo en local (en Netlify ni siquiera se pide).
-function loadLocalConfig() {
-  if (!IS_LOCAL) return Promise.resolve();
-  return new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.src = 'script/config.js';
-    script.onload = resolve;
-    script.onerror = resolve; // Sin config.js local se usa el servidor.
-    document.head.appendChild(script);
-  });
-}
 
 const Scores = (() => {
-  let direct = null; // { url, token } solo en modo local.
-
-  function init() {
-    const cfg = window.TURSO_CONFIG;
-    if (IS_LOCAL && cfg?.url && cfg?.authToken) {
-      direct = {
-        url: cfg.url.trim().replace(/^libsql:\/\//, 'https://').replace(/\/+$/, ''),
-        token: cfg.authToken.trim(),
-      };
-    }
-    delete window.TURSO_CONFIG; // No dejarlo accesible como variable global.
-  }
-
-  const toValue = (v) => {
-    if (v === null || v === undefined) return { type: 'null' };
-    if (Number.isInteger(v)) return { type: 'integer', value: String(v) };
-    if (typeof v === 'number') return { type: 'float', value: v };
-    return { type: 'text', value: String(v) };
-  };
-
-  const fromValue = (cell) => {
-    if (cell.type === 'null') return null;
-    if (cell.type === 'integer') return Number(cell.value);
-    return cell.value;
-  };
-
-  // Conexión directa a Turso (solo local).
-  async function execute(sql, args = []) {
-    const res = await fetch(`${direct.url}/v2/pipeline`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${direct.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        requests: [{ type: 'execute', stmt: { sql, args: args.map(toValue) } }, { type: 'close' }],
-      }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    const first = (await res.json()).results[0];
-    if (first.type !== 'ok') throw new Error(first.error?.message || 'Error en la base de datos');
-
-    const result = first.response.result;
-    const cols = result.cols.map((c) => c.name);
-    return {
-      rows: result.rows.map((row) => Object.fromEntries(row.map((cell, i) => [cols[i], fromValue(cell)]))),
-      lastInsertRowid: result.last_insert_rowid === null ? null : Number(result.last_insert_rowid),
-    };
-  }
-
-  // Llamada a la API del servidor (Netlify Function).
   async function api(method, { query, body } = {}) {
     const url = query ? `${API_URL}?${new URLSearchParams(query)}` : API_URL;
     const res = await fetch(url, {
@@ -125,43 +60,15 @@ const Scores = (() => {
 
   // Devuelve [{ id, nombre, movimientos, ms, fecha }], de mejor a peor.
   async function ranking(discos) {
-    if (!direct) return (await api('GET', { query: { discos } })).ranking;
-
-    const { rows } = await execute(
-      `SELECT id, nombre_usuario, movimientos, minutos, fecha_registro FROM puntajes
-       WHERE discos = ?
-       ORDER BY movimientos ASC, minutos ASC, id ASC
-       LIMIT ?`,
-      [discos, RANKING_LIMIT],
-    );
-    return rows.map((r) => ({
-      id: r.id,
-      nombre: r.nombre_usuario,
-      movimientos: r.movimientos,
-      ms: Math.round(Number(r.minutos) * 60000),
-      fecha: r.fecha_registro,
-    }));
+    return (await api('GET', { query: { discos } })).ranking;
   }
 
   // Guarda un puntaje y devuelve { id, posicion }.
-  async function save({ nombre, discos, movimientos, ms }) {
-    if (!direct) return api('POST', { body: { nombre, discos, movimientos, ms } });
-
-    const minutos = ms / 60000;
-    const { lastInsertRowid } = await execute(
-      'INSERT INTO puntajes (nombre_usuario, discos, minutos, movimientos) VALUES (?, ?, ?, ?)',
-      [nombre, discos, minutos, movimientos],
-    );
-    // Posición = puntajes mejores (menos movimientos, o mismos movimientos y menos tiempo) + 1.
-    const { rows } = await execute(
-      `SELECT COUNT(*) AS mejores FROM puntajes
-       WHERE discos = ? AND (movimientos < ? OR (movimientos = ? AND minutos < ?))`,
-      [discos, movimientos, movimientos, minutos],
-    );
-    return { id: lastInsertRowid, posicion: rows[0].mejores + 1 };
+  function save({ nombre, discos, movimientos, ms }) {
+    return api('POST', { body: { nombre, discos, movimientos, ms } });
   }
 
-  return { init, ranking, save };
+  return { ranking, save };
 })();
 
 // Cada torre es un arreglo de tamaños de abajo hacia arriba (n = la más grande).
@@ -724,7 +631,4 @@ window.addEventListener('resize', () => {
 });
 
 loadPlayerName();
-loadLocalConfig().then(() => {
-  Scores.init();
-  resetGame();
-});
+resetGame();
