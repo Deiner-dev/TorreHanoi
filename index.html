@@ -3,18 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Torre de Hanoi</title>
+  <title>Torre de Hanoi Online Gratis · Rompecabezas de Lógica</title>
+  <meta name="description" content="Juega gratis a la Torre de Hanoi online, sin descargas: de 3 a 8 fichas, cronómetro y ranking. Aprende las reglas, la solución mínima y entrena tu lógica.">
+  <meta name="keywords" content="torre de hanoi online, torre de hanoi, juegos de lógica gratis, rompecabezas matemáticos, juego de lógica, acertijo matemático">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://torrehanoiweb.netlify.app/">
+  <meta name="theme-color" content="#0e1028">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="Torre de Hanoi Online">
+  <meta property="og:url" content="https://torrehanoiweb.netlify.app/">
+  <meta property="og:title" content="Torre de Hanoi Online Gratis · Juego de Lógica">
+  <meta property="og:description" content="Mueve todas las fichas a la torre de la derecha con el menor número de movimientos. De 3 a 8 fichas, cronómetro y ranking. Gratis y sin descargas.">
+  <meta property="og:image" content="https://torrehanoiweb.netlify.app/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Tablero de la Torre de Hanoi con tres torres y fichas de colores">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Torre de Hanoi Online Gratis · Juego de Lógica">
+  <meta name="twitter:description" content="Mueve todas las fichas a la torre de la derecha con el menor número de movimientos. Gratis y sin descargas.">
+  <meta name="twitter:image" content="https://torrehanoiweb.netlify.app/og-image.jpg">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Torre de Hanoi Online",
+        "url": "https://torrehanoiweb.netlify.app/",
+        "description": "Juego de lógica gratuito de la Torre de Hanoi en el navegador, de 3 a 8 fichas, con contador de movimientos, cronómetro y ranking.",
+        "applicationCategory": "GameApplication",
+        "genre": ["Juego de lógica", "Rompecabezas matemático"],
+        "operatingSystem": "Cualquiera (navegador web)",
+        "inLanguage": "es",
+        "isAccessibleForFree": true,
+        "image": "https://torrehanoiweb.netlify.app/og-image.jpg",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Cuántos movimientos se necesitan para resolver la Torre de Hanoi?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Con n fichas, la solución mínima tiene 2ⁿ − 1 movimientos: 7 con 3 fichas, 15 con 4, 31 con 5, 63 con 6, 127 con 7 y 255 con 8." }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Quién inventó la Torre de Hanoi?",
+            "acceptedAnswer": { "@type": "Answer", "text": "El matemático francés Édouard Lucas la publicó en 1883 con el seudónimo «N. Claus de Siam», un anagrama de «Lucas d'Amiens»." }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Se puede jugar a la Torre de Hanoi en el móvil?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sí. Puedes arrastrar la ficha de arriba con el dedo o tocar una torre y luego la torre de destino. No hace falta instalar nada." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
   <meta name="google-adsense-account" content="ca-pub-7750347402813524">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7750347402813524"
      crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <main class="app">
     <header class="header">
       <h1>Torre de Hanoi</h1>
       <p class="subtitle">
-        Lleva todas las fichas a la torre de la <strong>derecha</strong>.
+        Juego de lógica online y gratis. Lleva todas las fichas a la torre de la <strong>derecha</strong>.
         Mueve una ficha a la vez y nunca pongas una ficha grande sobre una más pequeña.
       </p>
     </header>
@@ -56,7 +122,7 @@
 
     <p id="hint" class="hint" aria-live="polite"></p>
 
-    <section id="board" class="board" aria-label="Tablero">
+    <section id="board" class="board" aria-label="Tablero de la Torre de Hanoi">
       <div class="tower" data-index="0" role="button" tabindex="0">
         <div class="rod-area"><div class="peg"></div><div class="disks"></div></div>
         <div class="base"></div>
@@ -92,7 +158,123 @@
       </div>
       <p id="ranking-status" class="ranking-status" aria-live="polite"></p>
     </section>
+
+    <article class="info" aria-labelledby="info-title">
+      <h2 id="info-title">¿Qué es la Torre de Hanoi?</h2>
+      <p>
+        La Torre de Hanoi es un rompecabezas matemático formado por tres varillas y un grupo de fichas de distinto
+        tamaño. Al empezar, todas las fichas están apiladas en la primera varilla, de la más grande abajo a la más
+        pequeña arriba. El reto es trasladar la pila completa a otra varilla sin romper nunca ese orden.
+      </p>
+      <p>
+        La inventó el matemático francés <strong>Édouard Lucas</strong> en 1883. La publicó con el seudónimo
+        «N. Claus de Siam», un anagrama de «Lucas d'Amiens», y la acompañó de una leyenda: en un templo, unos
+        monjes mueven 64 discos de oro y, cuando terminen, el mundo se acabará. No hay prisa: hacen falta
+        18.446.744.073.709.551.615 movimientos, más de 580.000 millones de años a un movimiento por segundo.
+      </p>
+
+      <h2>Reglas del juego</h2>
+      <ol>
+        <li>Solo puedes mover una ficha a la vez.</li>
+        <li>Solo se mueve la ficha que está arriba de una torre.</li>
+        <li>Nunca puedes poner una ficha sobre otra más pequeña.</li>
+      </ol>
+      <p>Ganas cuando todas las fichas quedan en la torre de la derecha, marcada como <strong>Meta</strong>.</p>
+
+      <h2>Cómo jugar a la Torre de Hanoi online</h2>
+      <h3>En el ordenador</h3>
+      <p>
+        Arrastra la ficha de arriba con el ratón y suéltala sobre la torre de destino. También puedes hacer clic
+        en una torre para seleccionarla y luego en la torre de destino, o usar las teclas
+        <kbd>1</kbd>, <kbd>2</kbd> y <kbd>3</kbd>.
+      </p>
+      <h3>En el móvil o la tableta</h3>
+      <p>Arrastra la ficha con el dedo, o toca la torre de origen y después la de destino.</p>
+      <h3>Niveles y ranking</h3>
+      <p>
+        Elige de 3 a 8 fichas: cada ficha extra duplica, aproximadamente, la longitud de la solución. El
+        cronómetro empieza con tu primer movimiento. Si escribes tu nombre, tu partida entra en el ranking de ese
+        nivel, ordenado por movimientos y, en caso de empate, por tiempo.
+      </p>
+
+      <h2>La solución mínima</h2>
+      <p>
+        Con <em>n</em> fichas, la solución más corta tiene exactamente <strong>2<sup>n</sup> − 1</strong>
+        movimientos. Es la cifra que ves en el contador «Mínimo»:
+      </p>
+      <div class="table-wrap">
+        <table class="info-table">
+          <thead><tr><th scope="col">Fichas</th><th scope="col">Movimientos mínimos</th></tr></thead>
+          <tbody>
+            <tr><td>3</td><td>7</td></tr>
+            <tr><td>4</td><td>15</td></tr>
+            <tr><td>5</td><td>31</td></tr>
+            <tr><td>6</td><td>63</td></tr>
+            <tr><td>7</td><td>127</td></tr>
+            <tr><td>8</td><td>255</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>La idea recursiva</h3>
+      <p>
+        Para mover una pila de <em>n</em> fichas, primero llevas las <em>n&nbsp;−&nbsp;1</em> de arriba a la torre auxiliar,
+        luego mueves la ficha más grande a la meta y, por último, vuelves a colocar las <em>n&nbsp;−&nbsp;1</em> encima de
+        ella. Mover <em>n&nbsp;−&nbsp;1</em> fichas es el mismo problema con una ficha menos, así que la idea se repite hasta
+        llegar a una sola ficha.
+      </p>
+      <h3>Un truco para no perderte</h3>
+      <p>
+        Alterna dos tipos de jugada. En las jugadas impares, mueve la ficha más pequeña siempre en el mismo sentido:
+        si el número de fichas es impar, de Origen a Meta, de Meta a Auxiliar y de Auxiliar a Origen; si es par, en
+        el sentido contrario (de Origen a Auxiliar, de Auxiliar a Meta y de Meta a Origen). En las jugadas pares
+        solo hay un movimiento posible que no toca la ficha pequeña: hazlo.
+      </p>
+
+      <h2>Beneficios para el razonamiento lógico</h2>
+      <ul>
+        <li>
+          <strong>Planificación:</strong> cada movimiento condiciona los siguientes, así que obliga a pensar
+          varios pasos por adelantado. Por eso la psicología la usa en pruebas de funciones ejecutivas.
+        </li>
+        <li>
+          <strong>Descomponer problemas:</strong> enseña a dividir un reto grande en otros más pequeños con la
+          misma forma, la base del pensamiento recursivo.
+        </li>
+        <li>
+          <strong>Ver patrones:</strong> al pasar de 3 a 4 o 5 fichas descubres que la solución anterior se repite
+          dentro de la nueva.
+        </li>
+        <li>
+          <strong>Paciencia y atención:</strong> con 7 u 8 fichas, un solo despiste te aleja del mínimo.
+        </li>
+      </ul>
+      <p>
+        También es un ejemplo clásico en las clases de programación y de matemáticas, donde se usa para explicar la
+        recursión y el crecimiento exponencial.
+      </p>
+
+      <h2>Preguntas frecuentes</h2>
+      <h3>¿Cuántos movimientos necesito para resolverla?</h3>
+      <p>
+        Con n fichas, el mínimo es 2<sup>n</sup> − 1: 7 con 3 fichas, 15 con 4, 31 con 5, 63 con 6, 127 con 7 y
+        255 con 8.
+      </p>
+      <h3>¿Quién inventó la Torre de Hanoi?</h3>
+      <p>
+        El matemático francés Édouard Lucas la publicó en 1883 con el seudónimo «N. Claus de Siam», un anagrama de
+        «Lucas d'Amiens».
+      </p>
+      <h3>¿Se puede jugar en el móvil?</h3>
+      <p>
+        Sí. Puedes arrastrar la ficha de arriba con el dedo o tocar una torre y luego la torre de destino. No hace
+        falta instalar nada.
+      </p>
+    </article>
   </main>
+
+  <footer class="footer">
+    <p>Torre de Hanoi Online · Juego de lógica gratis</p>
+  </footer>
 
   <div id="modal" class="modal" hidden>
     <div id="confetti" class="confetti" aria-hidden="true"></div>
@@ -112,6 +294,6 @@
     </div>
   </div>
 
-  <script src="script/script.js"></script>
+  <script src="script/script.js" defer></script>
 </body>
 </html>
