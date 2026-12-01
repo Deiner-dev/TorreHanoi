@@ -23,7 +23,57 @@ const els = {
   playAgain: document.getElementById('play-again'),
   closeModal: document.getElementById('close-modal'),
   confetti: document.getElementById('confetti'),
+  saveForm: document.getElementById('save-form'),
+  saveName: document.getElementById('save-name'),
+  saveStatus: document.getElementById('save-status'),
+  rankingDisks: document.getElementById('ranking-disks'),
+  rankingBody: document.getElementById('ranking-body'),
+  rankingStatus: document.getElementById('ranking-status'),
+  rankingRefresh: document.getElementById('ranking-refresh'),
 };
+
+// ---------- Base de datos (Turso, API HTTP de libSQL) ----------
+const DB = (() => {
+  const cfg = window.TURSO_CONFIG || {};
+  const url = (cfg.url || '').replace(/^libsql:\/\//, 'https://').replace(/\/+$/, '');
+  const token = cfg.authToken || '';
+
+  const toValue = (v) => {
+    if (v === null || v === undefined) return { type: 'null' };
+    if (Number.isInteger(v)) return { type: 'integer', value: String(v) };
+    if (typeof v === 'number') return { type: 'float', value: v };
+    return { type: 'text', value: String(v) };
+  };
+
+  const fromValue = (cell) => {
+    if (cell.type === 'null') return null;
+    if (cell.type === 'integer') return Number(cell.value);
+    return cell.value;
+  };
+
+  async function execute(sql, args = []) {
+    const res = await fetch(`${url}/v2/pipeline`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requests: [{ type: 'execute', stmt: { sql, args: args.map(toValue) } }, { type: 'close' }],
+      }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const first = (await res.json()).results[0];
+    if (first.type !== 'ok') throw new Error(first.error?.message || 'Error en la base de datos');
+
+    const result = first.response.result;
+    const cols = result.cols.map((c) => c.name);
+    return {
+      rows: result.rows.map((row) => Object.fromEntries(row.map((cell, i) => [cols[i], fromValue(cell)]))),
+      lastInsertRowid: result.last_insert_rowid === null ? null : Number(result.last_insert_rowid),
+    };
+  }
+
+  return { enabled: Boolean(url && token), execute };
+})();
 
 // Cada torre es un arreglo de tamaños de abajo hacia arriba (n = la más grande).
 const state = {
@@ -49,6 +99,12 @@ function formatTime(ms) {
   const m = String(Math.floor(total / 60)).padStart(2, '0');
   const s = String(total % 60).padStart(2, '0');
   return `${m}:${s}`;
+}
+
+// Tiempo con milisegundos (mm:ss.mmm), usado en el ranking y al ganar.
+function formatTimeMs(ms) {
+  const rounded = Math.round(ms);
+  return `${formatTime(rounded)}.${String(rounded % 1000).padStart(3, '0')}`;
 }
 
 function topOf(i) {
@@ -103,6 +159,8 @@ function resetGame() {
   updateStats();
   setHint(DEFAULT_HINT);
   render();
+
+  if (rankingShownFor !== state.n) loadRanking();
 }
 
 function canMove(from, to) {
@@ -344,20 +402,183 @@ function win() {
     ...(name ? [`Jugador: ${name}`] : []),
     `Movimientos: ${state.moves}`,
     `Mínimo: ${min}`,
-    `Tiempo: ${formatTime(state.elapsed)}`,
+    `Tiempo: ${formatTimeMs(state.elapsed)}`,
   ].forEach((text) => {
     const span = document.createElement('span');
     span.textContent = text;
     els.modalStats.appendChild(span);
   });
 
+  // Se guarda una copia del resultado: si el jugador reinicia, no cambia lo que se va a guardar.
+  lastResult = {
+    discos: state.n,
+    movimientos: state.moves,
+    ms: Math.max(1, Math.round(state.elapsed)),
+    saved: false,
+    saving: false,
+  };
+
   showModal();
   launchConfetti();
+  prepareSave(name);
 }
 
 function showModal() {
   els.modal.hidden = false;
   els.playAgain.focus();
+}
+
+// ---------- Puntajes ----------
+const RANKING_LIMIT = 10;
+let lastResult = null;
+let rankingShownFor = null;
+let rankingRequest = 0;
+let highlightId = null;
+
+function setSaveStatus(text, kind = '') {
+  els.saveStatus.textContent = text;
+  els.saveStatus.className = `save-status ${kind}`.trim();
+}
+
+function setRankingStatus(text, isError = false) {
+  els.rankingStatus.textContent = text;
+  els.rankingStatus.classList.toggle('error', isError);
+}
+
+function prepareSave(name) {
+  els.saveForm.hidden = true;
+
+  if (!DB.enabled) {
+    setSaveStatus('El ranking no está configurado, así que el puntaje no se guardó.');
+    return;
+  }
+
+  if (name) {
+    saveScore(name);
+  } else {
+    setSaveStatus('Escribe tu nombre para guardar tu puntaje en el ranking.');
+    els.saveName.value = '';
+    els.saveForm.hidden = false;
+    els.saveName.focus();
+  }
+}
+
+async function saveScore(name) {
+  const result = lastResult;
+  if (!result || result.saved || result.saving) return;
+
+  result.saving = true;
+  els.saveForm.hidden = true;
+  setSaveStatus('Guardando puntaje…');
+
+  const minutos = result.ms / 60000;
+
+  try {
+    const { lastInsertRowid } = await DB.execute(
+      'INSERT INTO puntajes (nombre_usuario, discos, minutos, movimientos) VALUES (?, ?, ?, ?)',
+      [name, result.discos, minutos, result.movimientos],
+    );
+    result.saved = true;
+    highlightId = lastInsertRowid;
+
+    // Posición = cuántos puntajes son mejores (menos movimientos, o mismos movimientos y menos tiempo) + 1.
+    const { rows } = await DB.execute(
+      `SELECT COUNT(*) AS mejores FROM puntajes
+       WHERE discos = ? AND (movimientos < ? OR (movimientos = ? AND minutos < ?))`,
+      [result.discos, result.movimientos, result.movimientos, minutos],
+    );
+    const position = rows[0].mejores + 1;
+
+    if (lastResult === result) {
+      setSaveStatus(`✓ Puntaje guardado. Quedaste en la posición #${position} del ranking de ${result.discos} fichas.`, 'ok');
+    }
+  } catch (err) {
+    console.error(err);
+    if (lastResult === result && !result.saved) {
+      setSaveStatus('No se pudo guardar el puntaje. Revisa tu conexión e inténtalo de nuevo.', 'error');
+      els.saveName.value = name;
+      els.saveForm.hidden = false;
+    }
+  } finally {
+    result.saving = false;
+    if (result.saved && result.discos === state.n) loadRanking();
+  }
+}
+
+async function loadRanking() {
+  const discos = state.n;
+  rankingShownFor = discos;
+  els.rankingDisks.textContent = discos;
+
+  if (!DB.enabled) {
+    els.rankingBody.replaceChildren();
+    setRankingStatus('El ranking no está configurado (falta script/config.js).', true);
+    return;
+  }
+
+  const request = ++rankingRequest;
+  setRankingStatus('Cargando ranking…');
+
+  try {
+    const { rows } = await DB.execute(
+      `SELECT id, nombre_usuario, movimientos, minutos, fecha_registro FROM puntajes
+       WHERE discos = ?
+       ORDER BY movimientos ASC, minutos ASC, id ASC
+       LIMIT ?`,
+      [discos, RANKING_LIMIT],
+    );
+    if (request !== rankingRequest) return; // Llegó una respuesta vieja (cambió la cantidad de fichas).
+
+    renderRanking(rows, discos);
+    setRankingStatus(rows.length ? '' : `Aún no hay puntajes con ${discos} fichas. ¡Sé el primero!`);
+  } catch (err) {
+    if (request !== rankingRequest) return;
+    console.error(err);
+    els.rankingBody.replaceChildren();
+    setRankingStatus('No se pudo cargar el ranking. Revisa tu conexión.', true);
+  }
+}
+
+function formatDate(value) {
+  if (!value) return '';
+  const date = new Date(`${String(value).replace(' ', 'T')}Z`); // Turso guarda la fecha en UTC.
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('es');
+}
+
+function renderRanking(rows, discos) {
+  const min = minMoves(discos);
+  const medals = ['🥇', '🥈', '🥉'];
+
+  els.rankingBody.replaceChildren(
+    ...rows.map((row, i) => {
+      const tr = document.createElement('tr');
+      if (i < 3) tr.classList.add(`place-${i + 1}`);
+      if (row.id === highlightId) tr.classList.add('mine');
+
+      const cells = [
+        medals[i] || String(i + 1),
+        row.nombre_usuario,
+        String(row.movimientos),
+        formatTimeMs(Number(row.minutos) * 60000),
+        formatDate(row.fecha_registro),
+      ];
+      cells.forEach((text, c) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (c === 1) {
+          td.className = 'name';
+          td.title = text;
+        }
+        if (c === 2 && row.movimientos === min) {
+          td.classList.add('perfect');
+          td.title = 'Mínimo de movimientos';
+          td.textContent = `${text} ★`;
+        }
+        tr.appendChild(td);
+      });
+      return tr;
+    }),
+  );
 }
 
 function hideModal() {
@@ -414,6 +635,19 @@ els.name.addEventListener('input', savePlayerName);
 els.name.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') els.name.blur();
 });
+els.saveForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = els.saveName.value.trim();
+  if (!name) {
+    setSaveStatus('Escribe un nombre (de 1 a 30 caracteres).', 'error');
+    els.saveName.focus();
+    return;
+  }
+  els.name.value = name;
+  savePlayerName();
+  saveScore(name);
+});
+els.rankingRefresh.addEventListener('click', loadRanking);
 els.select.addEventListener('change', resetGame);
 els.reset.addEventListener('click', resetGame);
 els.playAgain.addEventListener('click', resetGame);

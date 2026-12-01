@@ -287,6 +287,110 @@ select {
   box-shadow: 0 0 0 3px #fff, 0 12px 26px rgba(0, 0, 0, 0.5), 0 0 22px var(--disk-color);
 }
 
+/* ---------- Ranking ---------- */
+.ranking {
+  margin-top: 24px;
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 22px;
+}
+
+.ranking-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ranking-header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--accent);
+}
+
+.ranking-rule {
+  margin: 6px 0 12px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.table-wrap { overflow-x: auto; }
+
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-table th,
+.ranking-table td {
+  padding: 9px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ranking-table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--card-border);
+}
+
+.ranking-table td { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.ranking-table td:first-child { font-weight: 900; width: 3em; }
+.ranking-table td.name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+.ranking-table tr.place-1 td:first-child { color: #ffd600; }
+.ranking-table tr.place-2 td:first-child { color: #d8dcf0; }
+.ranking-table tr.place-3 td:first-child { color: #ff8a00; }
+
+.ranking-table tr.mine td {
+  background: rgba(46, 230, 107, 0.16);
+}
+
+.perfect { color: #2ee66b; font-weight: 800; }
+
+.ranking-status {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+.ranking-status:empty { display: none; }
+.ranking-status.error { color: var(--danger); }
+
+/* ---------- Guardar puntaje ---------- */
+.save-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.save-form[hidden] { display: none; }
+.save-form input { flex: 1 1 160px; }
+
+.save-status {
+  min-height: 1.4em;
+  margin: 0 0 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.save-status.ok { color: #2ee66b; }
+.save-status.error { color: var(--danger); }
+
 /* ---------- Modal de victoria ---------- */
 .modal {
   position: fixed;
@@ -334,7 +438,7 @@ select {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 18px 0 22px;
+  margin: 18px 0 16px;
 }
 .modal-stats span {
   padding: 6px 12px;

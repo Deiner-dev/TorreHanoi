@@ -19,7 +19,7 @@
     <section class="panel">
       <div class="controls player">
         <label for="player-name">Jugador</label>
-        <input id="player-name" type="text" maxlength="20" placeholder="Escribe tu nombre" autocomplete="nickname">
+        <input id="player-name" type="text" maxlength="30" placeholder="Escribe tu nombre" autocomplete="nickname">
       </div>
 
       <div class="controls">
@@ -72,6 +72,23 @@
     </section>
 
     <p class="help">Arrastra la ficha de arriba, o tócala y luego toca la torre de destino. Teclado: 1, 2, 3.</p>
+
+    <section class="ranking" aria-labelledby="ranking-title">
+      <div class="ranking-header">
+        <h2 id="ranking-title">🏆 Ranking · <span id="ranking-disks">3</span> fichas</h2>
+        <button id="ranking-refresh" class="btn btn-ghost btn-small" type="button" aria-label="Actualizar ranking">↻ Actualizar</button>
+      </div>
+      <p class="ranking-rule">Gana quien use menos movimientos; si empatan, el de menor tiempo.</p>
+      <div class="table-wrap">
+        <table class="ranking-table">
+          <thead>
+            <tr><th>#</th><th>Jugador</th><th>Movimientos</th><th>Tiempo</th><th>Fecha</th></tr>
+          </thead>
+          <tbody id="ranking-body"></tbody>
+        </table>
+      </div>
+      <p id="ranking-status" class="ranking-status" aria-live="polite"></p>
+    </section>
   </main>
 
   <div id="modal" class="modal" hidden>
@@ -80,6 +97,11 @@
       <h2 id="modal-title"></h2>
       <p id="modal-message" class="modal-message"></p>
       <div id="modal-stats" class="modal-stats"></div>
+      <form id="save-form" class="save-form" hidden>
+        <input id="save-name" type="text" maxlength="30" placeholder="Tu nombre" autocomplete="nickname">
+        <button class="btn btn-primary" type="submit">Guardar puntaje</button>
+      </form>
+      <p id="save-status" class="save-status" aria-live="polite"></p>
       <div class="modal-actions">
         <button id="play-again" class="btn btn-primary" type="button">Jugar de nuevo</button>
         <button id="close-modal" class="btn btn-ghost" type="button">Cerrar</button>
@@ -87,6 +109,7 @@
     </div>
   </div>
 
+  <script src="script/config.js"></script>
   <script src="script/script.js"></script>
 </body>
 </html>
