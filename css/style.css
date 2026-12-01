@@ -1,0 +1,397 @@
+:root {
+  --bg: #0e1028;
+  --card: rgba(255, 255, 255, 0.06);
+  --card-border: rgba(255, 255, 255, 0.12);
+  --text: #f4f5ff;
+  --muted: #aab0d6;
+  --accent: #ffd600;
+  --accent-2: #00d4ff;
+  --danger: #ff3b5c;
+  --wood-light: #c98b4f;
+  --wood-dark: #7a4a22;
+  --goal-light: #ffe066;
+  --goal-dark: #d99a00;
+  --board-h: clamp(260px, 50vh, 420px);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(166, 77, 255, 0.35), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(0, 212, 255, 0.25), transparent 45%),
+    var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+.app {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 32px;
+}
+
+/* ---------- Encabezado ---------- */
+.header { text-align: center; }
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  background: linear-gradient(90deg, #ff3b5c, #ff8a00, #ffd600, #2ee66b, #00d4ff, #a64dff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtitle {
+  margin: 8px auto 0;
+  max-width: 620px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.subtitle strong { color: var(--accent); }
+
+/* ---------- Panel de controles y estadísticas ---------- */
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 14px 18px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+input[type="text"] {
+  width: 180px;
+  max-width: 100%;
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  background: #1c1f45;
+  border: 2px solid #a64dff;
+  border-radius: 10px;
+}
+input[type="text"]::placeholder { color: var(--muted); font-weight: 500; }
+input[type="text"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+select {
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  background: #1c1f45;
+  border: 2px solid var(--accent-2);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn {
+  padding: 9px 18px;
+  font-size: 1rem;
+  font-weight: 800;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible, select:focus-visible, .tower:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.btn-reset { background: linear-gradient(135deg, #ff3b5c, #ff8a00); color: #fff; }
+.btn-primary { background: linear-gradient(135deg, #2ee66b, #00d4ff); color: #08102a; }
+.btn-ghost { background: transparent; color: var(--text); border: 2px solid var(--card-border); }
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 96px;
+  padding: 6px 14px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+}
+.stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+#moves { color: var(--accent-2); }
+#min-moves { color: var(--accent); }
+#timer { color: #2ee66b; }
+
+/* ---------- Mensajes ---------- */
+.hint {
+  min-height: 1.5em;
+  margin: 14px 0 6px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hint.error { color: var(--danger); }
+
+.help {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ---------- Tablero ---------- */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(6px, 2vw, 16px);
+  height: var(--board-h);
+  padding: 14px clamp(6px, 2vw, 16px) 10px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 22px;
+  touch-action: none;
+  user-select: none;
+}
+
+.tower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.board.has-selection .tower:hover,
+.tower.drop-target {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tower.invalid {
+  animation: shake 0.4s ease;
+  background: rgba(255, 59, 92, 0.18);
+}
+
+.rod-area {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.peg {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: clamp(8px, 1.4vw, 14px);
+  height: 92%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, var(--wood-dark), var(--wood-light), var(--wood-dark));
+  border-radius: 8px 8px 0 0;
+}
+
+.disks {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  width: 100%;
+}
+
+.base {
+  width: 96%;
+  height: 14px;
+  background: linear-gradient(180deg, var(--wood-light), var(--wood-dark));
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.tower.goal .base {
+  background: linear-gradient(180deg, var(--goal-light), var(--goal-dark));
+  box-shadow: 0 0 16px rgba(255, 214, 0, 0.45);
+}
+
+.tower-label {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tower.goal .tower-label { color: var(--accent); }
+
+/* ---------- Fichas ---------- */
+.disk {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--disk-color) 60%, #fff) 0%,
+    var(--disk-color) 45%,
+    color-mix(in srgb, var(--disk-color) 70%, #000) 100%
+  );
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.disks .disk:last-child { cursor: grab; }
+
+.disk.selected {
+  transform: translateY(-22px);
+  box-shadow: 0 0 0 3px #fff, 0 0 22px var(--disk-color);
+}
+
+.disk.dragging {
+  z-index: 20;
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 0 0 3px #fff, 0 12px 26px rgba(0, 0, 0, 0.5), 0 0 22px var(--disk-color);
+}
+
+/* ---------- Modal de victoria ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 6, 20, 0.7);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+}
+
+/* Sin esto, "display: flex" anula el atributo hidden y el modal nunca se oculta. */
+.modal[hidden] { display: none; }
+
+.modal-card {
+  position: relative;
+  z-index: 2;
+  width: min(460px, 100%);
+  padding: 28px 24px;
+  text-align: center;
+  background: #1a1d42;
+  border: 2px solid var(--accent);
+  border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.modal-card h2 {
+  margin: 0 0 10px;
+  font-size: 2rem;
+  color: var(--accent);
+}
+
+.modal-message {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 1.05rem;
+}
+
+.modal-stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 22px;
+}
+.modal-stats span {
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.confetti span {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  animation: fall linear forwards;
+}
+
+/* ---------- Animaciones ---------- */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes pop {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fall {
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+
+@media (max-width: 600px) {
+  .panel { justify-content: center; }
+  .stat { min-width: 84px; padding: 6px 10px; }
+  .stat-value { font-size: 1.25rem; }
+  .tower-label { font-size: 0.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tower.invalid, .modal-card { animation: none; }
+  .confetti { display: none; }
+  .disk { transition: none; }
+}

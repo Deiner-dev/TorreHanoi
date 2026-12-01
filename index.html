@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Torre de Hanoi</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>Torre de Hanoi</h1>
+      <p class="subtitle">
+        Lleva todas las fichas a la torre de la <strong>derecha</strong>.
+        Mueve una ficha a la vez y nunca pongas una ficha grande sobre una más pequeña.
+      </p>
+    </header>
+
+    <section class="panel">
+      <div class="controls player">
+        <label for="player-name">Jugador</label>
+        <input id="player-name" type="text" maxlength="20" placeholder="Escribe tu nombre" autocomplete="nickname">
+      </div>
+
+      <div class="controls">
+        <label for="disk-count">Fichas</label>
+        <select id="disk-count">
+          <option value="3" selected>3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+        </select>
+        <button id="reset-btn" class="btn btn-reset" type="button">↻ Reiniciar</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Movimientos</span>
+          <span id="moves" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Mínimo</span>
+          <span id="min-moves" class="stat-value">7</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Tiempo</span>
+          <span id="timer" class="stat-value">00:00</span>
+        </div>
+      </div>
+    </section>
+
+    <p id="hint" class="hint" aria-live="polite"></p>
+
+    <section id="board" class="board" aria-label="Tablero">
+      <div class="tower" data-index="0" role="button" tabindex="0">
+        <div class="rod-area"><div class="peg"></div><div class="disks"></div></div>
+        <div class="base"></div>
+        <span class="tower-label">Origen</span>
+      </div>
+      <div class="tower" data-index="1" role="button" tabindex="0">
+        <div class="rod-area"><div class="peg"></div><div class="disks"></div></div>
+        <div class="base"></div>
+        <span class="tower-label">Auxiliar</span>
+      </div>
+      <div class="tower goal" data-index="2" role="button" tabindex="0">
+        <div class="rod-area"><div class="peg"></div><div class="disks"></div></div>
+        <div class="base"></div>
+        <span class="tower-label">Meta 🏁</span>
+      </div>
+    </section>
+
+    <p class="help">Arrastra la ficha de arriba, o tócala y luego toca la torre de destino. Teclado: 1, 2, 3.</p>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title"></h2>
+      <p id="modal-message" class="modal-message"></p>
+      <div id="modal-stats" class="modal-stats"></div>
+      <div class="modal-actions">
+        <button id="play-again" class="btn btn-primary" type="button">Jugar de nuevo</button>
+        <button id="close-modal" class="btn btn-ghost" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script/script.js"></script>
+</body>
+</html>
